@@ -121,6 +121,7 @@ typedef struct rn_rt_function {       // a function of a descriptor; name null: 
 typedef struct {
     uint32_t max_total_threads_per_threadgroup;      // 0: the device's
     uint32_t multiple_of_execution_width;
+    uint32_t indirect_commands;                      // supportIndirectCommandBuffers: an indirect command may run it
 } rn_rt_compute_options;
 rn_rt_compute_pipeline *rn_rt_compute_pipeline_new(rn_rt_device *, const rn_rt_function *, const rn_rt_compute_options *);
 void rn_rt_compute_pipeline_free(rn_rt_compute_pipeline *);

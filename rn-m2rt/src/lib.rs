@@ -399,6 +399,7 @@ pub struct Constant {
 pub struct ComputeOptions {
     max_total_threads_per_threadgroup: u32,
     multiple_of_execution_width: u32,
+    indirect_commands: u32,
 }
 
 /// A library's function with the caller's constant values (rn_rt_constant).
@@ -448,6 +449,7 @@ pub unsafe extern "C" fn rn_rt_compute_pipeline_new(
         if let Some(o) = options.as_ref() {
             descriptor.max_total_threads_per_threadgroup = Some(o.max_total_threads_per_threadgroup).filter(|&n| n != 0);
             descriptor.threadgroup_size_is_multiple_of_execution_width = o.multiple_of_execution_width != 0;
+            descriptor.support_indirect_command_buffers = o.indirect_commands != 0;
         }
         let samplers = (*d).samplers.clone();
         let mut made = Pipeline { state: None, ids: Vec::new(), samplers: samplers.clone() };
