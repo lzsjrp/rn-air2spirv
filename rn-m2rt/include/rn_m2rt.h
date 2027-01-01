@@ -263,6 +263,26 @@ int rn_rt_table_set(rn_rt_table *, const rn_rt_handle *const *, uint32_t first, 
 uint64_t rn_rt_table_gpu_resource_id(const rn_rt_table *);
 int rn_rt_compute_set_table(rn_rt_compute_encoder *, const rn_rt_table *, uint32_t index);        // null: unbinds
 
+// ---- indirect command buffers of dispatches. The commands lie in the card's memory: a kernel writes them through the buffer's gpuResourceID, in an argument buffer, and the CPU's calls
+// reach every command buffer committed after them. Nothing keeps the buffers that a command names. `at`: the command; draws are refused.
+typedef struct {       // MTLIndirectCommandBufferDescriptor; command_types: MTLIndirectCommandType's bits
+    uint64_t command_types;
+    uint32_t inherit_pipeline_state, inherit_buffers, max_kernel_buffers, max_kernel_threadgroup_memory;
+} rn_rt_indirect_desc;
+typedef struct rn_rt_indirect rn_rt_indirect;
+rn_rt_indirect *rn_rt_indirect_new(rn_rt_device *, const rn_rt_indirect_desc *, uint32_t count);
+void rn_rt_indirect_free(rn_rt_indirect *);
+uint64_t rn_rt_indirect_gpu_resource_id(const rn_rt_indirect *);
+int rn_rt_indirect_reset(const rn_rt_indirect *, uint32_t start, uint32_t count);
+int rn_rt_indirect_set_pipeline(const rn_rt_indirect *, uint32_t at, const rn_rt_compute_pipeline *);      // one made with indirect_commands
+int rn_rt_indirect_set_buffer(const rn_rt_indirect *, uint32_t at, const rn_rt_buffer *, uint64_t offset, uint32_t index);      // null buffer: unbinds
+int rn_rt_indirect_set_threadgroup_memory(const rn_rt_indirect *, uint32_t at, uint32_t length, uint32_t index);
+int rn_rt_indirect_set_imageblock(const rn_rt_indirect *, uint32_t at, uint32_t width, uint32_t height);
+int rn_rt_indirect_set_stage_in_region(const rn_rt_indirect *, uint32_t at, const uint32_t origin[3], const uint32_t size[3]);
+int rn_rt_indirect_set_barrier(const rn_rt_indirect *, uint32_t at, int barrier);
+int rn_rt_indirect_dispatch_threadgroups(const rn_rt_indirect *, uint32_t at, const uint32_t groups[3], const uint32_t threads[3]);
+int rn_rt_indirect_dispatch_threads(const rn_rt_indirect *, uint32_t at, const uint32_t grid[3], const uint32_t threads[3]);
+
 // ---- the render encoder
 typedef struct {       // an attachment of MTLRenderPassDescriptor; texture null: none. clear: the color, or the depth or stencil value in [0]
     const rn_rt_texture *texture, *resolve;

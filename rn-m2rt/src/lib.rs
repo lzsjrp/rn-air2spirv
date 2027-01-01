@@ -24,6 +24,7 @@ mod table;
 mod blit;
 mod encode;
 mod heap;
+mod indirect;
 mod reflect;
 mod render;
 mod sampler;
