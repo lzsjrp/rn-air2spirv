@@ -282,6 +282,13 @@ int rn_rt_indirect_set_stage_in_region(const rn_rt_indirect *, uint32_t at, cons
 int rn_rt_indirect_set_barrier(const rn_rt_indirect *, uint32_t at, int barrier);
 int rn_rt_indirect_dispatch_threadgroups(const rn_rt_indirect *, uint32_t at, const uint32_t groups[3], const uint32_t threads[3]);
 int rn_rt_indirect_dispatch_threads(const rn_rt_indirect *, uint32_t at, const uint32_t grid[3], const uint32_t threads[3]);
+int rn_rt_compute_use_indirect(rn_rt_compute_encoder *, const rn_rt_indirect *, uint32_t usage);      // before the kernel that writes or copies its commands
+int rn_rt_compute_execute(rn_rt_compute_encoder *, const rn_rt_indirect *, uint32_t start, uint32_t count);      // leaves what the encoder has bound as it was
+int rn_rt_compute_execute_range(rn_rt_compute_encoder *, const rn_rt_indirect *, const rn_rt_buffer *range, uint64_t offset);      // MTLIndirectCommandBufferExecutionRange, read by the GPU
+int rn_rt_blit_reset_indirect(rn_rt_blit_encoder *, const rn_rt_indirect *, uint32_t start, uint32_t count);
+int rn_rt_blit_copy_indirect(rn_rt_blit_encoder *, const rn_rt_indirect *from, uint32_t start, uint32_t count, const rn_rt_indirect *to, uint32_t at);
+// Why executions were dropped after their call had answered 1, a line each; null for none. Once the command buffer has completed; each is told once. Freed by rn_rt_string_free.
+char *rn_rt_command_buffer_refused_executions(const rn_rt_command_buffer *);
 
 // ---- the render encoder
 typedef struct {       // an attachment of MTLRenderPassDescriptor; texture null: none. clear: the color, or the depth or stencil value in [0]

@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Indirect command buffers of dispatches: the commands lie in the card's memory, where the CPU, a kernel and a blit write them.
 
+use std::ffi::{c_char, CString};
 use std::ops::Range;
 use std::ptr::null_mut;
 
 use metal2vulkan_runtime as rt;
 use rt::IndirectCommandType as Type;
 
-use crate::encode::said;
+use crate::encode::{said, usage};
 use crate::{call, give, take, Buffer, Device, Pipeline};
 
 /// MTLIndirectCommandBufferDescriptor, of what a dispatch reads.
@@ -120,4 +121,53 @@ pub unsafe extern "C" fn rn_rt_indirect_dispatch_threads(
     threads: *const [u32; 3],
 ) -> i32 {
     command(i, at, |c| c.concurrent_dispatch_threads(*grid, *threads))
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn rn_rt_compute_use_indirect(e: *mut rt::ComputeCommandEncoder, i: *const rt::IndirectCommandBuffer, bits: u32) -> i32 {
+    let Some(usage) = usage(bits) else { return 1 };
+    call(0, || said((*e).use_resource(rt::Resource::IndirectCommandBuffer(&*i), usage)))
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn rn_rt_compute_execute(e: *mut rt::ComputeCommandEncoder, i: *const rt::IndirectCommandBuffer, start: u32, count: u32) -> i32 {
+    call(0, || said((*e).execute_commands_in_buffer(&*i, commands(start, count))))
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn rn_rt_compute_execute_range(
+    e: *mut rt::ComputeCommandEncoder,
+    i: *const rt::IndirectCommandBuffer,
+    range: *const Buffer,
+    offset: u64,
+) -> i32 {
+    call(0, || said((*e).execute_commands_in_buffer_with_range(&*i, &(*range).buffer, offset)))
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn rn_rt_blit_reset_indirect(e: *mut rt::BlitCommandEncoder, i: *const rt::IndirectCommandBuffer, start: u32, count: u32) -> i32 {
+    call(0, || said((*e).reset_commands_in_buffer(&*i, commands(start, count))))
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn rn_rt_blit_copy_indirect(
+    e: *mut rt::BlitCommandEncoder,
+    from: *const rt::IndirectCommandBuffer,
+    start: u32,
+    count: u32,
+    to: *const rt::IndirectCommandBuffer,
+    at: u32,
+) -> i32 {
+    call(0, || said((*e).copy_indirect_command_buffer(&*from, commands(start, count), &*to, at)))
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn rn_rt_command_buffer_refused_executions(c: *const rt::CommandBuffer) -> *mut c_char {
+    call(null_mut(), || {
+        let why: Vec<String> = (*c).take_refused_executions().iter().map(|r| r.error.to_string().replace('\0', " ")).collect();
+        match why.is_empty() {
+            true => Ok(null_mut()),
+            false => CString::new(why.join("\n")).map(CString::into_raw).map_err(|e| e.to_string()),
+        }
+    })
 }
